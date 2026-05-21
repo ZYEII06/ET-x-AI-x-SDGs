@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SDGs Navigator — 教科 × AI × SDGs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;700;800&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+  <style>
+    :root {
+      --bg: #020810;
+      --bg2: #060f1e;
+      --surface: #0a1628;
+      --surface2: #0f1f35;
+      --border: rgba(99,179,237,0.15);
+      --accent: #63b3ed;
+      --accent2: #4fd1c5;
+      --accent3: #f6ad55;
+      --text: #e2e8f0;
+      --text2: #94a3b8;
+      --text3: #64748b;
+      --glow: rgba(99,179,237,0.3);
+      --sdg1:#E5243B;--sdg2:#DDA63A;--sdg3:#4C9F38;--sdg4:#C5192D;
+      --sdg5:#FF3A21;--sdg6:#26BDE2;--sdg7:#FCC30B;--sdg8:#A21942;
+      --sdg9:#FD6925;--sdg10:#DD1367;--sdg11:#FD9D24;--sdg12:#BF8B2E;
+      --sdg13:#3F7E44;--sdg14:#0A97D9;--sdg15:#56C02B;--sdg16:#00689D;--sdg17:#19486A;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    html{scroll-behavior:smooth;}
+    body{
+      background:var(--bg);
+      color:var(--text);
+      font-family:'Noto Sans TC','Space Grotesk',sans-serif;
+      overflow-x:hidden;
+      cursor:default;
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar{width:4px;}
+    ::-webkit-scrollbar-track{background:var(--bg);}
+    ::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px;}
+
+    /* ── NAV ── */
+    nav{
+      position:fixed;top:0;left:0;right:0;z-index:1000;
+      padding:16px 40px;
+      display:flex;align-items:center;justify-content:space-between;
+      background:rgba(2,8,16,0.85);
+      backdrop-filter:blur(20px);
+      border-bottom:1px solid var(--border);
+    }
+    .nav-toggle{ /* New */
+      display:none;
+      background:none;border:none;
+      color:var(--text);font-size:1.5rem;
+      cursor:pointer;z-index:1001;
+      padding:0;
+    }
+    .nav-logo{
+      font-family:'Syne',sans-serif;
+      font-size:1.1rem;font-weight:800;
+      color:var(--accent);
+      letter-spacing:0.05em;
+    }
+    .nav-links{display:flex;gap:32px;}
+    .nav-links a{
+      color:var(--text2);font-size:0.85rem;
+      text-decoration:none;letter-spacing:0.05em;
+      transition:color 0.2s;
+    }
+    .nav-links a:hover{color:var(--accent);}
+
+    /* ── HERO ── */
+    #hero{
+      min-height:100vh;
+      display:flex;flex-direction:column;
+      align-items:center;justify-content:center;
+      position:relative;overflow:hidden;
+      padding:100px 40px 60px;
+    }
+    #hero-canvas{
+      position:absolute;inset:0;
+      z-index:0;opacity:0.6;
+    }
+    .hero-content{
+      position:relative;z-index:1;
+      text-align:center;max-width:800px;
+    }
+    .hero-badge{
+      display:inline-flex;align-items:center;gap:8px;
+      background:rgba(99,179,237,0.1);
+      border:1px solid rgba(99,179,237,0.3);
+      border-radius:100px;
+      padding:6px 16px;
+      font-size:0.75rem;letter-spacing:0.1em;
+      color:var(--accent);margin-bottom:32px;
+      text-transform:uppercase;
+    }
+    .hero-badge::before{
+      content:'';width:6px;height:6px;
+      background:var(--accent);border-radius:50%;
+      animation:pulse 2s infinite;
+    }
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.5;transform:scale(1.5);}}
+    h1{
+      font-family:'Syne',sans-serif;
+      font-size:clamp(2.5rem,6vw,5rem);
+      font-weight:800;line-height:1.05;
+      margin-bottom:24px;
+    }
+    h1 span{
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    }
+    .hero-sub{
+      font-size:1.1rem;color:var(--text2);
+      line-height:1.7;margin-bottom:48px;
+      max-width:560px;margin-left:auto;margin-right:auto;
+    }
+    .hero-cta{
+      display:inline-flex;align-items:center;gap:12px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      color:#020810;
+      padding:16px 36px;border-radius:100px;
+      font-weight:700;font-size:1rem;
+      cursor:pointer;border:none;
+      transition:transform 0.2s,box-shadow 0.2s;
+      text-decoration:none;
+    }
+    .hero-cta:hover{
+      transform:translateY(-2px);
+      box-shadow:0 20px 40px rgba(99,179,237,0.3);
+    }
+    .hero-stats{
+      display:flex;gap:48px;justify-content:center;
+      margin-top:64px;position:relative;z-index:1;
+    }
+    .stat{text-align:center;}
+    .stat-num{
+      font-family:'Syne',sans-serif;
+      font-size:2rem;font-weight:800;
+      color:var(--accent);
+    }
+    .stat-label{font-size:0.8rem;color:var(--text3);margin-top:4px;}
+
+    /* ── SECTION BASE ── */
+    section{padding:100px 40px;}
+    .section-tag{
+      font-size:0.75rem;letter-spacing:0.15em;
+      text-transform:uppercase;color:var(--accent);
+      margin-bottom:16px;
+    }
+    .section-title{
+      font-family:'Syne',sans-serif;
+      font-size:clamp(1.8rem,3.5vw,3rem);
+      font-weight:800;line-height:1.1;
+      margin-bottom:16px;
+    }
+    .section-desc{
+      color:var(--text2);font-size:1rem;
+      line-height:1.7;max-width:560px;
+      margin-bottom:48px;
+    }
+
+    /* ── ASSESSMENT ── */
+    #assessment{
+      background:var(--bg2);
+      border-top:1px solid var(--border);
+      border-bottom:1px solid var(--border);
+    }
+    .assessment-inner{
+      max-width:700px;margin:0 auto;
+    }
+    .question-card{
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:16px;padding:32px;
+      margin-bottom:24px;
+      transition:border-color 0.3s;
+    }
+    .question-card:focus-within{border-color:var(--accent);}
+    .question-num{
+      font-size:0.75rem;letter-spacing:0.1em;
+      color:var(--accent);margin-bottom:12px;
+      text-transform:uppercase;
+    }
+    .question-text{
+      font-size:1.05rem;font-weight:500;
+      margin-bottom:20px;line-height:1.5;
+    }
+    .options{display:flex;flex-direction:column;gap:10px;}
+    .option{
+      display:flex;align-items:center;gap:12px;
+      background:var(--surface2);
+      border:1px solid transparent;
+      border-radius:10px;padding:12px 16px;
+      cursor:pointer;transition:all 0.2s;
+      font-size:0.95rem;
+    }
+    .option:hover{border-color:var(--accent);background:rgba(99,179,237,0.05);}
+    .option input{display:none;}
+    .option.selected{
+      border-color:var(--accent);
+      background:rgba(99,179,237,0.1);
+      color:var(--accent);
+    }
+    .option-dot{
+      width:16px;height:16px;border-radius:50%;
+      border:2px solid var(--text3);flex-shrink:0;
+      transition:all 0.2s;
+    }
+    .option.selected .option-dot{
+      border-color:var(--accent);
+      background:var(--accent);
+    }
+    .submit-btn{
+      width:100%;padding:16px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      border:none;border-radius:12px;
+      color:#020810;font-weight:700;
+      font-size:1rem;cursor:pointer;
+      transition:opacity 0.2s,transform 0.2s;
+      font-family:inherit;
+    }
+    .submit-btn:hover{opacity:0.9;transform:translateY(-1px);}
+    .submit-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+
+    /* ── AI PATH RESULT ── */
+    #path-result{
+      display:none;
+      background:var(--surface);
+      border:1px solid var(--accent);
+      border-radius:20px;padding:40px;
+      margin-top:32px;
+      position:relative;overflow:hidden;
+    }
+    #path-result::before{
+      content:'';
+      position:absolute;inset:0;
+      background:radial-gradient(ellipse at top left,rgba(99,179,237,0.08),transparent 60%);
+      pointer-events:none;
+    }
+    .path-label{
+      font-size:0.75rem;letter-spacing:0.1em;
+      color:var(--accent2);text-transform:uppercase;
+      margin-bottom:8px;
+    }
+    .path-level{
+      font-family:'Syne',sans-serif;
+      font-size:1.6rem;font-weight:800;
+      margin-bottom:16px;
+    }
+    .path-desc{
+      color:var(--text2);line-height:1.7;
+      margin-bottom:24px;font-size:0.95rem;
+    }
+    .path-steps{
+      display:flex;flex-direction:column;gap:10px;
+    }
+    .path-step{
+      display:flex;align-items:center;gap:12px;
+      background:var(--surface2);
+      border-radius:10px;padding:12px 16px;
+      font-size:0.9rem;cursor:pointer;
+      border:1px solid transparent;
+      transition:all 0.2s;
+    }
+    .path-step:hover{border-color:var(--accent);color:var(--accent);}
+    .step-num{
+      width:24px;height:24px;border-radius:50%;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      display:flex;align-items:center;justify-content:center;
+      font-size:0.7rem;font-weight:700;color:#020810;
+      flex-shrink:0;
+    }
+    .ai-thinking{
+      display:flex;align-items:center;gap:12px;
+      color:var(--text2);font-size:0.9rem;
+      padding:20px 0;
+    }
+    .dots span{
+      display:inline-block;width:6px;height:6px;
+      background:var(--accent);border-radius:50%;
+      animation:bounce 1.2s infinite;
+      margin:0 2px;
+    }
+    .dots span:nth-child(2){animation-delay:0.2s;}
+    .dots span:nth-child(3){animation-delay:0.4s;}
+    @keyframes bounce{0%,80%,100%{transform:translateY(0);}40%{transform:translateY(-8px);}}
+
+    /* ── SDGs GRID ── */
+    #sdgs{background:var(--bg);}
+    .sdgs-container{max-width:1100px;margin:0 auto;}
+    .sdgs-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(140px,1fr));
+      gap:12px;
+    }
+    .sdg-card{
+      border-radius:12px;padding:20px 16px;
+      cursor:pointer;
+      transition:transform 0.2s,box-shadow 0.2s;
+      position:relative;overflow:hidden;
+      aspect-ratio:1;
+      display:flex;flex-direction:column;
+      justify-content:space-between;
+    }
+    .sdg-card:hover{transform:translateY(-4px) scale(1.02);}
+    .sdg-num{
+      font-family:'Syne',sans-serif;
+      font-size:2rem;font-weight:800;
+      opacity:0.9;
+    }
+    .sdg-name{
+      font-size:0.75rem;font-weight:600;
+      line-height:1.3;
+    }
+    .sdg-modal-overlay{
+      display:none;position:fixed;inset:0;
+      background:rgba(0,0,0,0.8);
+      backdrop-filter:blur(8px);
+      z-index:2000;
+      align-items:center;justify-content:center;
+    }
+    .sdg-modal-overlay.active{display:flex;}
+    .sdg-modal{
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:20px;
+      padding:48px;max-width:600px;width:90%;
+      position:relative;
+      max-height:80vh;overflow-y:auto;
+    }
+    .modal-close{
+      position:absolute;top:20px;right:20px;
+      background:var(--surface2);border:none;
+      color:var(--text2);cursor:pointer;
+      width:36px;height:36px;border-radius:50%;
+      font-size:1.2rem;
+      display:flex;align-items:center;justify-content:center;
+      transition:color 0.2s;
+    }
+    .modal-close:hover{color:var(--text);}
+    .modal-num{
+      font-family:'Syne',sans-serif;
+      font-size:3rem;font-weight:800;margin-bottom:8px;
+    }
+    .modal-name{
+      font-size:1.3rem;font-weight:600;margin-bottom:16px;
+    }
+    .modal-desc{
+      color:var(--text2);line-height:1.8;
+      font-size:0.95rem;margin-bottom:24px;
+    }
+    .modal-news{margin-top:24px;}
+    .modal-news-title{
+      font-size:0.75rem;letter-spacing:0.1em;
+      text-transform:uppercase;color:var(--accent);
+      margin-bottom:12px;
+    }
+    .news-item{
+      background:var(--surface2);border-radius:10px;
+      padding:14px;margin-bottom:8px;
+      font-size:0.85rem;line-height:1.5;
+      border-left:3px solid;
+    }
+
+    /* ── MAP ── */
+    #map-section{background:var(--bg2);}
+    .map-container{max-width:1100px;margin:0 auto;}
+    #refugee-map{
+      height:500px;border-radius:16px;
+      border:1px solid var(--border);
+      overflow:hidden;
+    }
+    .map-legend{
+      display:flex;gap:24px;margin-top:16px;
+      flex-wrap:wrap;
+    }
+    .legend-item{
+      display:flex;align-items:center;gap:8px;
+      font-size:0.8rem;color:var(--text2);
+    }
+    .legend-dot{width:12px;height:12px;border-radius:50%;}
+
+    /* ── LANGUAGE TREE ── */
+    #language-tree{background:var(--bg);}
+    .tree-container{
+      max-width:1100px;margin:0 auto;
+    }
+    #tree-canvas-container{
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:16px;
+      overflow:hidden;
+      position:relative;
+    }
+    .tree-info{
+      display:grid;grid-template-columns:repeat(3,1fr);
+      gap:16px;margin-top:24px;
+    }
+    .tree-stat{
+      background:var(--surface);border:1px solid var(--border);
+      border-radius:12px;padding:20px;text-align:center;
+    }
+    .tree-stat-num{
+      font-family:'Syne',sans-serif;
+      font-size:1.8rem;font-weight:800;
+      color:var(--accent3);
+    }
+    .tree-stat-label{
+      font-size:0.8rem;color:var(--text2);margin-top:4px;
+    }
+
+    /* ── GAMES ── */
+    #games{background:var(--bg2);}
+    .games-container{max-width:1100px;margin:0 auto;}
+    .games-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+      gap:20px;
+    }
+    .game-card{
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:16px;padding:28px;
+      cursor:pointer;
+      transition:all 0.2s;
+      position:relative;overflow:hidden;
+    }
+    .game-card:hover{
+      border-color:var(--accent);
+      transform:translateY(-4px);
+      box-shadow:0 20px 40px rgba(0,0,0,0.3);
+    }
+    .game-sdg-badge{
+      display:inline-block;
+      padding:4px 12px;border-radius:100px;
+      font-size:0.75rem;font-weight:600;
+      margin-bottom:16px;color:#fff;
+    }
+    .game-title{
+      font-family:'Syne',sans-serif;
+      font-size:1.2rem;font-weight:700;
+      margin-bottom:8px;
+    }
+    .game-desc{
+      color:var(--text2);font-size:0.85rem;
+      line-height:1.6;margin-bottom:20px;
+    }
+    .game-btn{
+      display:inline-flex;align-items:center;gap:8px;
+      background:var(--surface2);
+      border:1px solid var(--border);
+      border-radius:8px;padding:8px 16px;
+      font-size:0.85rem;color:var(--text);
+      cursor:pointer;transition:all 0.2s;
+      font-family:inherit;
+    }
+    .game-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+    /* ── GAME MODAL ── */
+    .game-modal-overlay{
+      display:none;position:fixed;inset:0;
+      background:rgba(0,0,0,0.9);
+      backdrop-filter:blur(12px);
+      z-index:3000;
+      align-items:center;justify-content:center;
+    }
+    .game-modal-overlay.active{display:flex;}
+    .game-modal{
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:20px;
+      padding:40px;max-width:640px;width:90%;
+      position:relative;
+    }
+    .game-question{
+      font-size:1.1rem;font-weight:500;
+      line-height:1.6;margin-bottom:24px;
+    }
+    .game-options{display:flex;flex-direction:column;gap:10px;}
+    .game-option{
+      background:var(--surface2);
+      border:1px solid var(--border);
+      border-radius:10px;padding:14px 18px;
+      cursor:pointer;font-size:0.9rem;
+      transition:all 0.2s;font-family:inherit;
+      color:var(--text);text-align:left;
+    }
+    .game-option:hover{border-color:var(--accent);}
+    .game-option.correct{border-color:#4fd1c5;background:rgba(79,209,197,0.1);color:#4fd1c5;}
+    .game-option.wrong{border-color:#fc8181;background:rgba(252,129,129,0.1);color:#fc8181;}
+    .game-feedback{
+      margin-top:20px;padding:16px;
+      border-radius:10px;font-size:0.9rem;
+      line-height:1.6;display:none;
+    }
+    .game-feedback.show{display:block;}
+    .game-next{
+      margin-top:16px;width:100%;padding:14px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      border:none;border-radius:10px;
+      color:#020810;font-weight:700;
+      cursor:pointer;font-family:inherit;
+      font-size:0.95rem;display:none;
+    }
+    .game-next.show{display:block;}
+    .game-score{
+      font-family:'Syne',sans-serif;
+      font-size:0.85rem;color:var(--text2);
+      margin-bottom:16px;
+    }
+
+    /* ── NEWS WALL ── */
+    .news-filter-btn{
+      padding:8px 18px;border-radius:100px;
+      background:var(--surface);border:1px solid var(--border);
+      color:var(--text2);font-size:0.8rem;cursor:pointer;
+      transition:all 0.2s;font-family:inherit;
+    }
+    .news-filter-btn:hover{border-color:var(--accent);color:var(--accent);}
+    .news-filter-btn.active{
+      background:var(--accent);border-color:var(--accent);
+      color:#020810;font-weight:600;
+    }
+    .news-wall-card{
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:14px;padding:22px;
+      transition:all 0.2s;
+      display:flex;flex-direction:column;gap:10px;
+      animation:cardIn 0.3s ease both;
+    }
+    @keyframes cardIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+    .news-wall-card:hover{
+      border-color:var(--accent);
+      transform:translateY(-3px);
+      box-shadow:0 12px 30px rgba(0,0,0,0.3);
+    }
+    .news-card-topic{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:3px 10px;border-radius:100px;
+      font-size:0.7rem;font-weight:600;
+      margin-bottom:2px;
+    }
+    .news-card-title{
+      font-weight:600;font-size:0.9rem;
+      line-height:1.5;color:var(--text);
+    }
+    .news-card-desc{
+      font-size:0.8rem;color:var(--text2);
+      line-height:1.6;flex:1;
+    }
+    .news-card-meta{
+      display:flex;justify-content:space-between;
+      font-size:0.72rem;color:var(--text3);
+      padding-top:8px;border-top:1px solid var(--border);
+    }
+    .live-dot{
+      display:inline-block;width:6px;height:6px;
+      background:#4fd1c5;border-radius:50%;
+      animation:pulse 2s infinite;margin-right:4px;
+    }
+
+    /* ── FOOTER ── */
+    footer{
+      background:var(--bg2);
+      border-top:1px solid var(--border);
+      padding:48px 40px;
+      text-align:center;
+    }
+    .footer-logo{
+      font-family:'Syne',sans-serif;
+      font-size:1.2rem;font-weight:800;
+      color:var(--accent);margin-bottom:12px;
+    }
+    .footer-text{
+      color:var(--text3);font-size:0.85rem;line-height:1.7;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:768px){
+      nav{padding:16px 20px;}
+      .nav-links{ /* Modified */
+        display:none;flex-direction:column;position:absolute;top:65px;left:0;right:0;
+        background:rgba(2,8,16,0.95);border-top:1px solid var(--border);padding:20px 40px;gap:16px;
+      }
+      .nav-links.active{display:flex;} /* New */
+      .nav-toggle{display:block;} /* New */
+      section{padding:80px 20px;}
+      .hero-stats{gap:24px;}
+      .tree-info{grid-template-columns:1fr;}
+    }
+
+    /* ── ANIMATIONS ── */
+    .fade-in{opacity:0;transform:translateY(20px);transition:opacity 0.6s,transform 0.6s;}
+    .fade-in.visible{opacity:1;transform:none;}
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">SDGs Navigator</div>
+  <button class="nav-toggle" aria-label="Toggle navigation">☰</button>
+  <div class="nav-links">
+    <a href="#assessment">診斷</a>
+    <a href="#sdgs">17個目標</a>
+    <a href="#map-section">難民地圖</a>
+    <a href="#language-tree">語言小樹</a>
+    <a href="#games">小遊戲</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-content fade-in">
+    <div class="hero-badge">教科 × AI × SDGs</div>
+    <h1>讓 AI 帶你<br/>探索<span>改變世界</span>的<br/>17個目標</h1>
+    <p class="hero-sub">每個人理解 SDGs 的起點不同。讓 AI 分析你的程度，規劃一條屬於你的全球議題學習路徑。</p>
+    <a href="#assessment" class="hero-cta">開始我的學習旅程 →</a>
+  </div>
+  <div class="hero-stats fade-in">
+    <div class="stat"><div class="stat-num" id="count-sdgs">0</div><div class="stat-label">個永續發展目標</div></div>
+    <div class="stat"><div class="stat-num" id="count-refugees">0</div><div class="stat-label">萬名難民（全球）</div></div>
+    <div class="stat"><div class="stat-num" id="count-languages">0</div><div class="stat-label">種語言瀕臨消失</div></div>
+  </div>
+</section>
+
+<!-- ASSESSMENT -->
+<section id="assessment">
+  <div class="assessment-inner">
+    <div class="section-tag fade-in">AI 學習診斷</div>
+    <h2 class="section-title fade-in">你對 SDGs 的了解<br/>在哪個程度？</h2>
+    <p class="section-desc fade-in">只需回答 3 個問題，AI 將為你分析學習起點，規劃個人化路徑。</p>
+
+    <div id="quiz-form">
+      <!-- Q1 -->
+      <div class="question-card fade-in">
+        <div class="question-num">問題 01 / 03</div>
+        <div class="question-text" id="q1-text">你曾經聽過「永續發展目標（SDGs）」這個詞嗎？</div>
+        <div class="options" data-q="1">
+          <label class="option" data-value="0">
+            <div class="option-dot"></div>
+            從來沒聽過
+          </label>
+          <label class="option" data-value="1">
+            <div class="option-dot"></div>
+            聽過，但不太清楚是什麼
+          </label>
+          <label class="option" data-value="2">
+            <div class="option-dot"></div>
+            知道是聯合國的全球目標
+          </label>
+          <label class="option" data-value="3">
+            <div class="option-dot"></div>
+            非常了解，工作/學習中常接觸
+          </label>
+        </div>
+      </div>
+
+      <!-- Q2 --> <!-- Added id for question text for consistency -->
+      <div class="question-card fade-in">
+        <div class="question-num">問題 02 / 03</div>
+        <div class="question-text">你最近是否看過任何與全球議題相關的新聞？（氣候變遷、難民、貧窮等）</div>
+        <div class="options" data-q="2">
+          <label class="option" data-value="0">
+            <div class="option-dot"></div>
+            幾乎沒有關注
+          </label>
+          <label class="option" data-value="1">
+            <div class="option-dot"></div>
+            偶爾看到，但沒有深入了解
+          </label>
+          <label class="option" data-value="2">
+            <div class="option-dot"></div>
+            定期關注相關新聞
+          </label>
+          <label class="option" data-value="3">
+            <div class="option-dot"></div>
+            積極參與或研究這些議題
+          </label>
+        </div>
+      </div>
+
+      <!-- Q3 --> <!-- Added id for question text for consistency -->
+      <div class="question-card fade-in">
+        <div class="question-num">問題 03 / 03</div>
+        <div class="question-text">你是否曾經採取任何行動來回應全球議題？</div>
+        <div class="options" data-q="3">
+          <label class="option" data-value="0">
+            <div class="option-dot"></div>
+            從未想過這件事
+          </label>
+          <label class="option" data-value="1">
+            <div class="option-dot"></div>
+            有想過，但不知道從何開始
+          </label>
+          <label class="option" data-value="2">
+            <div class="option-dot"></div>
+            做過一些小事（捐款、分享資訊等）
+          </label>
+          <label class="option" data-value="3">
+            <div class="option-dot"></div>
+            長期參與相關行動或組織
+          </label>
+        </div>
+      </div>
+
+      <button class="submit-btn" id="submit-btn" disabled>
+        讓 AI 分析我的學習路徑
+      </button>
+    </div>
+
+    <!-- AI RESULT -->
+    <div id="path-result">
+      <div class="path-label">🤖 AI 分析結果</div>
+      <div class="path-level" id="path-level-text"></div>
+      <div class="path-desc" id="path-desc-text"></div>
+      <div class="path-steps" id="path-steps-list"></div>
+      <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
+        <div style="font-size:0.8rem;color:var(--text3);">想從頭開始探索？</div>
+        <button id="reset-assessment-btn" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:0.85rem;padding:4px 0;font-family:inherit;">← 重新診斷</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SDGs GRID -->
+<section id="sdgs">
+  <div class="sdgs-container">
+    <div class="section-tag fade-in">17 個目標</div>
+    <h2 class="section-title fade-in">永續發展目標</h2>
+    <p class="section-desc fade-in">點擊任一目標，了解其定義、現況與相關新聞。</p>
+    <div class="sdgs-grid" id="sdgs-grid"></div>
+  </div>
+</section>
+
+<!-- SDG MODAL -->
+<div class="sdg-modal-overlay" id="sdg-modal-overlay" onclick="closeSdgModal(event)">
+  <div class="sdg-modal">
+    <button class="modal-close" id="sdg-modal-close-btn">×</button>
+    <div class="modal-num" id="modal-num"></div>
+    <div class="modal-name" id="modal-name"></div>
+    <div class="modal-desc" id="modal-desc"></div>
+    <div class="modal-news">
+      <div class="modal-news-title">📰 相關新聞與現況</div>
+      <div id="modal-news-content"></div>
+    </div>
+  </div>
+</div>
+
+<!-- REFUGEE MAP -->
+<section id="map-section">
+  <div class="map-container">
+    <div class="section-tag fade-in">SDG 10 · 16 — 難民現況</div>
+    <h2 class="section-title fade-in">全球難民分佈地圖</h2>
+    <p class="section-desc fade-in">全球目前有超過 1 億人被迫離開家園。點擊地圖上的標記，了解各地區的難民現況。</p>
+    <div id="refugee-map" class="fade-in"></div>
+    <div class="map-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#E5243B"></div>超過 500 萬人</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#FCC30B"></div>100–500 萬人</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#4C9F38"></div>50 萬以下</div>
+    </div>
+  </div>
+</section>
+
+<!-- LANGUAGE TREE -->
+<section id="language-tree">
+  <div class="tree-container">
+    <div class="section-tag fade-in">SDG 4 · 11 — 文化多樣性</div>
+    <h2 class="section-title fade-in">語言消失的小樹</h2>
+    <p class="section-desc fade-in">全球每兩週就有一種語言永遠消失。這棵樹的每一片葉子，代表一種正在消逝的語言。</p>
+    <div id="tree-canvas-container" class="fade-in">
+      <canvas id="tree-canvas" width="1060" height="500"></canvas>
+    </div>
+    <div class="tree-info fade-in">
+      <div class="tree-stat">
+        <div class="tree-stat-num">7,168</div>
+        <div class="tree-stat-label">現存語言總數</div>
+      </div>
+      <div class="tree-stat">
+        <div class="tree-stat-num">~40%</div>
+        <div class="tree-stat-label">面臨消失威脅</div>
+      </div>
+      <div class="tree-stat">
+        <div class="tree-stat-num">每 2 週</div>
+        <div class="tree-stat-label">消失一種語言</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GAMES -->
+<section id="games">
+  <div class="games-container">
+    <div class="section-tag fade-in">互動學習</div>
+    <h2 class="section-title fade-in">SDGs 知識小遊戲</h2>
+    <p class="section-desc fade-in">用遊戲鞏固你對 SDGs 的理解。每個遊戲對應一個核心目標。</p>
+    <div class="games-grid" id="games-grid"></div>
+  </div>
+</section>
+
+<!-- GAME MODAL -->
+<div class="game-modal-overlay" id="game-modal-overlay">
+  <div class="game-modal">
+    <button class="modal-close" id="game-modal-close-btn" style="position:absolute;top:20px;right:20px;background:var(--surface2);border:none;color:var(--text2);cursor:pointer;width:36px;height:36px;border-radius:50%;font-size:1.2rem;display:flex;align-items:center;justify-content:center;">×</button>
+    <div class="game-score" id="game-score-display"></div>
+    <div class="game-question" id="game-question-text"></div>
+    <div class="game-options" id="game-options-container"></div>
+    <div class="game-feedback" id="game-feedback"></div>
+    <button class="game-next" id="game-next-btn">下一題 →</button>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">SDGs Navigator</div>
+  <div class="footer-text">
+    教科 × AI × SDGs<br/>
+    數據來源：聯合國、UNHCR、UNESCO、Ethnologue<br/>
+    <span style="color:var(--accent);font-size:0.8rem;">用知識改變世界，從理解開始。</span>
+  </div>
+</footer>
+
+<script>
+// ═══════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════
+const RSS2JSON = "https://api.rss2json.com/v1/api.json?rss_url=";
+
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+
+const SDG_DATA = [
+  {num:1,name:"消除貧窮",color:"#E5243B",desc:"在全球各地終結一切形式的貧窮。目前全球仍有超過 7 億人每天生活費不足 2.15 美元，其中超過 40% 集中在撒哈拉以南非洲。",news:[
+    {title:"聯合國報告：全球 11 億人處於嚴重貧窮 超過一半是兒童", link:"https://ubrand.udn.com/ubrand/story/123654/8300664"},
+    {title:"〈全球沸騰陷危機〉全球均溫增幅首破1.5℃，氣候通膨加劇，飢餓人口逾7億人", link:"https://vigormedia.tw/%E3%80%88%E5%85%A8%E7%90%83%E6%B2%B8%E9%A8%B0%E9%99%B7%E5%8D%B1%E6%A9%9F%E3%80%89%E5%85%A8%E7%90%83%E5%9D%87%E6%BA%AB%E5%A2%9E%E5%B9%85%E9%A6%96%E7%A0%B41-5%E2%84%83%EF%BC%8C%E6%B0%A3%E5%80%99/"},
+    {title:"強化弱勢群體社會經濟安全照顧服務-行政院國家永續發展委員會", link:"https://ncsd.ndc.gov.tw/Fore/SDG01"}
+  ]},
+  {num:2,name:"消除飢餓",color:"#DDA63A",desc:"終結飢餓，實現糧食安全，改善營養，促進永續農業。全球超過 8.2 億人長期處於飢餓狀態，氣候變遷正使糧食危機惡化。",news:[
+    {title:"Global Report on Food Crises: Number of people facing acute food insecurity rose to 258 million in 58 countries in 2022", link:"https://www.fao.org/newsroom/detail/global-report-on-food-crises-GRFC-2023-GNAFC-fao-wfp-unicef-ifpri/en", lang: "en"},
+    {title:"聯合國報告示警 全球2.58億人急需糧食援助", link:"https://www.cna.com.tw/news/aopl/202305030389.aspx", lang: "zh"},
+    {title:"戰火燒全球糧食危機！　每週「200億份餐食」消失　2.85億人挨餓", link:"https://today.line.me/tw/v3/article/j7vXj73", lang: "zh"}
+  ]},
+  {num:3,name:"良好健康",color:"#4C9F38",desc:"確保健康的生活方式，促進各年齡層的福祉。全球每年約有 600 萬名 5 歲以下兒童死亡，其中大多數死因是可預防的疾病。",news:[
+    {title:"New tools saved a million lives from malaria last year but progress under threat as drug resistance rises", link:"https://www.who.int/news/item/04-12-2025-new-tools-saved-a-million-lives-from-malaria-last-year-but-progress-under-threat-as-drug-resistance-rises", lang: "en"},
+    {title:"抗生素抗藥性成全球公共衛生重大威脅-who積極推動", link:"https://geneonline.news/%E6%8A%97%E7%94%9F%E7%B4%A0%E6%8A%97%E8%97%A5%E6%80%A7%E6%88%90%E5%85%A8%E7%90%83%E5%85%AC%E5%85%B1%E8%A1%9B%E7%94%9F%E9%87%8D%E5%A4%A7%E5%A8%81%E8%84%85-who%E7%A9%8D%E6%A5%B5%E6%8E%A8%E5%8B%95/", lang: "zh"},
+    {title:"最強健保在台灣！覆蓋近99% 醫費低品質高蟬聯全球第一", link:"https://tw.news.yahoo.com/%E4%B8%96%E7%95%8C%E4%B9%8B%E6%9C%80-%E6%9C%80%E5%BC%B7%E5%81%A5%E4%BF%9D%E5%9C%A8%E5%8F%B0%E7%81%A3-%E8%A6%86%E8%93%8B%E8%BF%9199-%E9%86%AB%E8%B2%BB%E4%BD%8E%E5%93%81%E8%B3%AA%E9%AB%98%E8%9F%AC%E8%81%AF%E5%85%A8%E7%90%83%E7%AC%AC-080700150.html", lang: "zh"}
+  ]},
+  {num:4,name:"優質教育",color:"#C5192D",desc:"確保包容性和公平的優質教育，推廣全民終身學習機會。全球仍有 2.44 億兒童未就學，數位落差正加劇教育不平等。",news:[
+    {title:"New UNESCO data shows that achieving universal literacy remains a daunting task", link:"https://www.unesco.org/zh/articles/jiaokewenzuzhixindeshujuxianshishixianquanminsaomangrengshiyixiangjianjurenwu", lang: "en"},
+    {title:"AI助攻偏鄉英語課 遠距教學縮短城鄉差距", link:"https://tw.news.yahoo.com/ai%E5%8A%A9%E6%94%BB%E5%81%8F%E9%84%89%E8%8B%B1%E8%AA%9E%E8%AA%B2-%E9%81%A0%E8%B7%9D%E6%95%99%E5%AD%B8%E7%B8%AE%E7%9F%AD%E5%9F%8E%E9%84%89%E5%B7%AE%E8%B7%9D-032358181.html", lang: "zh"},
+    {title:"臺灣推動數位學習-教育部", link:"https://history.moe.gov.tw/Policy/Detail/1e540341-4d3b-44aa-bea7-17e55d6f26b5", lang: "zh"}
+  ]},
+  {num:5,name:"性別平等",color:"#FF3A21",desc:"實現性別平等，賦予所有婦女和女童權能。全球女性平均薪資仍比男性少 20%，每 3 名女性中就有 1 名曾遭受身體或性暴力。",news:[
+    {title:"2026全球女性工作指數報告", link:"https://www.pwc.tw/zh/publications/global-insights/women-in-work-index-2026.html", lang: "zh"},
+    {title:"【勵馨國際】終結童婚，從培力開始：支持亞洲女孩培力計畫", link:"https://www.goh.org.tw/latest-news/child-marriage/", lang: "zh"},
+    {title:"LMF1.5: Gender pay gaps for full-time workers and earnings differentials by educational attainment", link:"https://webfs.oecd.org/els-com/Family_Database/LMF_1_5_Gender_pay_gaps_for_full_time_workers.pdf", lang: "en"}
+  ]},
+  {num:6,name:"淨水衛生",color:"#26BDE2",desc:"確保所有人都能獲得清潔飲水和衛生設施。全球有 20 億人缺乏安全飲用水，40 億人缺乏基本衛生設施。",news:[
+    {title:"水循環是什麼？氣候變遷如何導致水循環失衡？臺灣糧食也受影響？", link:"https://www.greenpeace.org/taiwan/update/38667/%E6%B0%B4%E5%BE%AA%E7%92%B0%E6%98%AF%E4%BB%80%E9%BA%BC%EF%BC%9F%E6%B0%A3%E5%80%99%E8%AE%8A%E9%81%B7%E5%A6%82%E4%BD%95%E5%B0%8E%E8%87%B4%E6%B0%B4%E5%BE%AA%E7%92%B0%E5%A4%B1%E8%A1%A1%EF%BC%9F/", lang: "zh"},
+    {title:"世界水資源日聚焦非洲水危機 非洲開發銀行積極推動水資源永續與氣候調適", link:"https://www.taitra.org.tw/News_Content.aspx?n=104&s=111771", lang: "zh"},
+    {title:"珍惜水資源-節約用水資訊網", link:"https://web.wra.gov.tw/wcis/cp.aspx?n=7887", lang: "zh"}
+  ]},
+  {num:7,name:"可負擔能源",color:"#FCC30B",desc:"確保所有人都能獲得可負擔、可靠和永續的現代能源。全球仍有 7.59 億人無法使用電力，再生能源轉型是關鍵。",news:[
+    {title:"全球能源轉型浪潮下的太陽能革命：技術創新引領未來", link:"https://www.semi.org/zh/energytaiwan2024/pvprogram", lang: "zh"},
+    {title:"中国光伏点亮非洲：6亿缺电人口背后的生意与江湖", link:"https://news.qq.com/rain/a/20260510A07B5C00?adChannelId=news?", lang: "zh"},
+    {title:"能源轉型政策方向不變、持續多元布局穩健推動", link:"https://www.moea.gov.tw/Mns/populace/news/News.aspx?kind=1&menu_id=40&news_id=120882", lang: "zh"}
+  ]},
+  {num:8,name:"體面工作",color:"#A21942",desc:"促進包容且永續的經濟成長，達到全面生產力和促進所有人有體面的工作。全球青年失業率達 15.6%，遠高於成人失業率。",news:[
+    {title:"AI機器人來臨：8,500萬職位將消失，未來需要哪種專業人才？", link:"https://futurecity.cw.com.tw/article/3708?rec=i2i&from_id=1953&from_index=8", lang: "zh"},
+    {title:"「綠色職業」興起　可再生能源將創造2400萬個就業機會", link:"https://www.watchmedia01.com/archives/352691", lang: "zh"},
+    {title:"數字背後的斷裂：11% 青年失業與 24 萬缺工潮，揭露台灣「結構性失業」的雙重困境", link:"https://www.contentplatform.info/articles/456048/%E6%95%B8%E5%AD%97%E8%83%8C%E5%BE%8C%E7%9A%84%E6%96%B7%E8%A3%82%EF%BC%9A11-%E9%9D%92%E5%B9%B4%E5%A4%B1%E6%A5%AD%E8%88%87-24-%E8%90%AC%E7%BC%BA%E5%B7%A5%E6%BD%AE%EF%BC%8C%E6%8F%AD%E9%9C%B2%E5%8F%B0/", lang: "zh"}
+  ]},
+  {num:9,name:"工業創新",color:"#FD6925",desc:"建設有彈性的基礎設施，促進包容且永續的工業化，並鼓勵創新。低收入國家只有 28% 的人口能使用互聯網。",news:[
+    {title:"PwC：全球基礎建設投資需求達151.1兆美元 台灣應加速布局數位與能源韌性", link:"https://www.cna.com.tw/business/chinese/432665", lang: "zh"},
+    {title:"非洲高門檻前沿技術新創引投資人青睞：關鍵在「投資準備度」與「耐心資本」", link:"https://leho.com.tw/archives/266820", lang: "zh"},
+    {title:"去年第4季全球晶圓代工市場 台積電市占率穩居7成", link:"https://money.udn.com/money/story/5612/9383038", lang: "zh"}
+  ]},
+  {num:10,name:"減少不平等",color:"#DD1367",desc:"減少國內及國家間的不平等。全球最富有的 1% 人口擁有的財富超過其餘 99% 的總和。",news:[
+    {title:"台灣「億萬富翁」數量創歷史新高！總數2.3萬人暴增逾70％", link:"https://finance.ettoday.net/news/3155857", lang: "zh"},
+    {title:"疫情後全球財富不平等加劇，億萬富翁財富翻倍", link:"https://www.google.com/search?q=%E7%96%AB%E6%83%85%E5%BE%8C%E5%85%A8%E7%90%83%E8%B2%A1%E5%AF%8C%E4%B8%8D%E5%B9%B3%E7%AD%89%E5%8A%A0%E5%8A%87%EF%BC%8C%E5%84%84%E8%90%AC%E5%AF%8C%E7%BF%81%E8%B2%A1%E5%AF%8C%E7%BF%BB%E5%80%8D", lang: "zh"},
+    {title:"移民政策改革有助縮小發展中國家收入差距", link:"https://www.google.com/search?q=%E7%A7%BB%E6%B0%91%E6%94%BF%E7%AD%96%E6%94%B9%E9%9D%A9%E6%9C%89%E5%8A%A9%E7%B8%AE%E5%B0%8F%E7%99%BC%E5%B1%95%E4%B8%AD%E5%9C%8B%E5%AE%B6%E6%94%B6%E5%85%A5%E5%B7%AE%E8%B7%9D", lang: "zh"},
+    {title:"台灣基尼係數維持在 0.34，相對穩定", link:"https://www.google.com/search?q=%E5%8F%B0%E7%81%A3%E5%9F%BA%E5%B0%BC%E4%BF%82%E6%95%B8%E7%B6%AD%E6%8C%81%E5%9C%A8+0.34%EF%BC%8C%E7%9B%B8%E5%B0%8D%E7%A9%A9%E5%AE%9A", lang: "zh"}
+  ]},
+  {num:11,name:"永續城市",color:"#FD9D24",desc:"使城市和人類聚落具有包容性、安全性、彈性和永續性。全球超過 10 億人住在貧民窟，預計到 2050 年將有 68% 人口住在城市。",news:["智慧城市投資達 1350 億美元，改善城市韌性","氣候友善建築可減少全球 40% 碳排放","台北市獲亞洲永續城市指數前十名"]},
+  {num:12,name:"負責任消費",color:"#BF8B2E",desc:"確保永續的消費和生產模式。每年全球浪費 13 億噸糧食，約占生產總量的 1/3；時尚產業是第二大污染行業。",news:["循環經濟模式減少 70% 工業廢棄物","歐盟推行產品護照制度追蹤全生命週期","台灣塑膠使用量五年減少 25%"]},
+  {num:13,name:"氣候行動",color:"#3F7E44",desc:"採取緊急行動應對氣候變遷及其影響。過去十年是有史以來最熱的十年，極端氣候事件頻率增加 500%。",news:["IPCC：2030 年前碳排放必須減少 43% 才能控制升溫","極端熱浪造成歐洲 6 萬人超額死亡","台灣 2050 淨零排放路徑正式啟動"]},
+  {num:14,name:"海洋生態",color:"#0A97D9",desc:"保護和永續利用海洋及海洋資源。海洋吸收了 30% 的 CO₂ 和 90% 的多餘熱量，但每年有 800 萬噸塑膠流入海洋。",news:["珊瑚白化面積達史上最大，覆蓋全球 54% 礁體","深海塑膠汙染濃度超出預期 10 倍","台灣劃設東部海洋保護區，面積增加 3 倍"]},
+  {num:15,name:"陸地生態",color:"#56C02B",desc:"保護、恢復和促進永續利用陸地生態系統。每年有 1000 萬公頃森林消失，相當於每分鐘消失 20 個足球場大的面積。",news:["亞馬遜雨林砍伐率在 2023 年下降 50%","全球生物多樣性框架：保護 30% 陸地","台灣原始森林覆蓋率維持在 58%"]},
+  {num:16,name:"和平正義",color:"#00689D",desc:"促進和平且包容的社會，提供所有人訴諸司法的途徑，在各級建立有效、負責且包容的機構。全球仍有 70 個國家處於武裝衝突中。",news:["全球衝突流離失所人數突破 1 億，創歷史新高","反腐措施使部分非洲國家 GDP 提升 2%","台灣民主指數連續三年位居亞洲第一"]},
+  {num:17,name:"全球夥伴",color:"#19486A",desc:"加強執行手段，活化永續發展全球夥伴關係。官方發展援助（ODA）仍比目標缺口達 2520 億美元，國際合作是實現所有 SDGs 的關鍵。",news:["G20 承諾增加氣候融資至每年 1000 億美元","南南合作技術轉移惠及 80 個發展中國家","台灣國際合作發展基金持續擴大援助規模"]},
+];
+
+const GAME_DATA = [
+  {
+    sdg:4, sdgName:"優質教育", color:"#C5192D",
+    title:"教育挑戰：你了解多少？",
+    desc:"測試你對全球教育現況的理解，並思考 AI 如何改變教育。",
+    questions:[
+      {q:"全球目前有多少兒童未就學？",options:["約 5000 萬","約 1.24 億","約 2.44 億","約 5 億"],correct:2,explain:"根據 UNESCO 2023 年報告，全球仍有約 2.44 億兒童未就學，其中大多數集中在撒哈拉以南非洲和南亞地區。"},
+      {q:"以下哪一項最能描述「教育不平等」的核心問題？",options:["學校數量不足","數位落差與資源分配不均","老師薪水太低","課程內容過難"],correct:1,explain:"數位落差是當前教育不平等的核心：富裕地區的學生能使用 AI 工具、高速網路，而弱勢學生則連基本設備都缺乏，這正是 SDG4 需要解決的系統性問題。"},
+      {q:"AI 在教育中最具潛力的應用是？",options:["完全取代老師","個人化學習路徑規劃","自動批改所有作業","翻譯所有語言教材"],correct:1,explain:"AI 最大的教育價值在於個人化——每個學生的學習速度、強項和弱項都不同，AI 能分析學習數據並提供量身定制的內容，這是傳統一對多教學難以實現的。"},
+    ]
+  },
+  {
+    sdg:13, sdgName:"氣候行動", color:"#3F7E44",
+    title:"氣候緊急：你知道真相嗎？",
+    desc:"了解氣候變遷的科學事實，思考個人與集體行動的影響。",
+    questions:[
+      {q:"根據 IPCC，要將全球升溫控制在 1.5°C，2030 年前碳排放需減少多少？",options:["減少 20%","減少 43%","減少 65%","減少 80%"],correct:1,explain:"IPCC 第六次評估報告指出，2030 年前全球碳排放必須比 2019 年減少 43%，才有可能將升溫控制在 1.5°C，這是避免最嚴重氣候影響的關鍵門檻。"},
+      {q:"哪個行業是全球最大的溫室氣體排放來源？",options:["航空業","時尚產業","能源與電力","農業"],correct:2,explain:"能源與電力行業佔全球溫室氣體排放的約 34%，是最大單一來源。這也是為什麼再生能源轉型是氣候行動的核心策略。"},
+      {q:"「碳中和」的正確定義是？",options:["完全不排放任何碳","排放量與吸收量相等","使用100%再生能源","種足夠多的樹"],correct:1,explain:"碳中和（Net Zero）指的是排放到大氣中的溫室氣體量，等於透過各種方式（植樹、碳捕捉技術等）吸收或移除的量，達到淨零排放的狀態，而非完全零排放。"},
+    ]
+  },
+  {
+    sdg:16, sdgName:"和平正義", color:"#00689D",
+    title:"和平指數：全球衝突現況",
+    desc:"探索全球衝突、難民危機與和平建設的複雜關係。",
+    questions:[
+      {q:"全球目前被迫流離失所的人數約為多少？",options:["約 2000 萬","約 5000 萬","超過 1 億","超過 3 億"],correct:2,explain:"根據 UNHCR 2023 年報告，全球被迫流離失所的人數首次突破 1 億，包含難民、尋求庇護者和境內流離失所者，是二戰後最嚴重的人道危機。"},
+      {q:"難民與移民的主要差異是？",options:["國籍不同","難民是被迫離開，移民是自願移動","難民只來自戰爭地區","移民有更多法律保護"],correct:1,explain:"難民（Refugee）是因戰爭、迫害或嚴重人權侵害而被迫逃離家鄉，受《1951 年難民公約》保護。移民（Migrant）則通常是自願為了更好的生活或工作機會而移動，兩者的法律地位和保護機制截然不同。"},
+      {q:"以下哪個因素最常導致現代武裝衝突？",options:["文化差異","宗教信仰","資源爭奪與政治權力","語言隔閡"],correct:2,explain:"現代武裝衝突的根源往往是資源爭奪（石油、水、土地）與政治權力鬥爭的交織。氣候變遷正在加劇這種競爭，預計到 2050 年，氣候相關衝突可能使難民人數再增加 2.16 億。"},
+    ]
+  },
+];
+
+const REFUGEE_DATA = [
+  {lat:15.5,lng:32.5,name:"蘇丹",count:"880萬",color:"#E5243B",desc:"蘇丹內戰導致大規模人道危機，為目前全球最大流離失所危機之一。"},
+  {lat:33.9,lng:67.7,name:"阿富汗",count:"570萬",color:"#E5243B",desc:"塔利班掌權後，大批阿富汗人逃往巴基斯坦、伊朗等鄰國。"},
+  {lat:33.5,lng:36.3,name:"敘利亞",count:"560萬",color:"#E5243B",desc:"敘利亞內戰持續超過12年，是全球持續時間最長的難民危機。"},
+  {lat:50.4,lng:30.5,name:"烏克蘭",count:"580萬",color:"#E5243B",desc:"俄烏戰爭造成歐洲二戰後最大難民危機，大批烏克蘭人逃往西歐。"},
+  {lat:12.8,lng:30.2,name:"南蘇丹",count:"220萬",color:"#FCC30B",desc:"長期內戰與糧食危機使南蘇丹成為非洲最嚴重的難民輸出國之一。"},
+  {lat:15.3,lng:38.9,name:"厄利垂亞",count:"57萬",color:"#4C9F38",desc:"長期威權統治使大批年輕人逃往歐洲尋求庇護。"},
+  {lat:3.8,lng:21.0,name:"中非共和國",count:"75萬",color:"#4C9F38",desc:"持續的宗派衝突造成大規模人道危機。"},
+  {lat:15.4,lng:44.2,name:"葉門",count:"450萬",color:"#FCC30B",desc:"葉門內戰被聯合國稱為全球最嚴重的人道災難之一。"},
+  {lat:13.5,lng:2.1,name:"尼日",count:"36萬",color:"#4C9F38",desc:"薩赫勒地區安全危機與氣候變遷造成大量境內流離失所。"},
+  {lat:9.1,lng:40.5,name:"衣索比亞",count:"380萬",color:"#FCC30B",desc:"提格雷衝突與乾旱造成境內大規模流離失所。"},
+];
+
+const LANGUAGES_DATA = [
+  "阿比邦語","阿卡語","阿拉瓦克語","阿尤語","班達語","比利語","比拉語",
+  "卡尤巴語","達科他語","達拉維語","多羅語","加邦語","古吉拉特語方言",
+  "哈拉莫語","伊卡納語","賈魯語","卡博維語","拉梅語","馬庫語","姆班語",
+  "那瓦特語方言","努比語","歐吉布瓦方言","帕努語","瓜伊庫魯語","羅托卡語",
+  "薩萊語","托卡諾語","土斯卡羅拉語","烏班基語","維瑞語","亞加語","贊德語",
+];
+
+// ═══════════════════════════════════════
+// HERO CANVAS (p5.js)
+// ═══════════════════════════════════════
+const heroSketch = (p) => {
+  let particles = [];
+
+  p.setup = () => {
+    // Draw into the existing canvas element
+    const existingCanvas = document.getElementById('hero-canvas');
+    p.createCanvas(window.innerWidth, window.innerHeight, p.P2D, existingCanvas);
+    // The CSS for #hero-canvas will apply.
+    // No need for .parent() or re-assigning ID or styles, as we are using the existing one.
+    // The original JS was effectively creating a new canvas and then re-assigning the ID.
+    // This approach draws into the existing one, which is more correct.
+
+    for(let i=0;i<120;i++){
+      particles.push({
+        x:p.random(p.width),y:p.random(p.height), // Use p.width/height of the canvas
+        vx:p.random(-0.3,0.3),vy:p.random(-0.3,0.3),
+        size:p.random(1,3),opacity:p.random(80,200)
+      });
+    }
+  };
+
+  p.draw = () => {
+    p.clear();
+    particles.forEach(pt => {
+      pt.x += pt.vx; pt.y += pt.vy;
+      if(pt.x<0)pt.x=p.width; if(pt.x>p.width)pt.x=0;
+      if(pt.y<0)pt.y=p.height; if(pt.y>p.height)pt.y=0;
+      p.noStroke();
+      p.fill(99,179,237,pt.opacity);
+      p.circle(pt.x,pt.y,pt.size);
+    });
+    // Draw connections
+    p.stroke(99,179,237,20);
+    p.strokeWeight(0.5);
+    for(let i=0;i<particles.length;i++){
+      for(let j=i+1;j<particles.length;j++){
+        const d=p.dist(particles[i].x,particles[i].y,particles[j].x,particles[j].y);
+        if(d<100){
+          p.line(particles[i].x,particles[i].y,particles[j].x,particles[j].y);
+        }
+      }
+    }
+  };
+
+  p.windowResized = () => {
+    p.resizeCanvas(window.innerWidth, window.innerHeight);
+  };
+};
+new p5(heroSketch);
+
+// ═══════════════════════════════════════
+// COUNTER ANIMATION
+// ═══════════════════════════════════════
+function animateCount(el, target, suffix=''){
+  let current=0;
+  const step=target/80;
+  const timer=setInterval(()=>{
+    current=Math.min(current+step,target);
+    el.textContent=Math.floor(current).toLocaleString()+suffix; // Added toLocaleString for better number formatting
+    if(current>=target)clearInterval(timer);
+  },16);
+} // End animateCount
+setTimeout(()=>{
+  animateCount(document.getElementById('count-sdgs'),17,'');
+  animateCount(document.getElementById('count-refugees'),11760,'萬+');
+  animateCount(document.getElementById('count-languages'),3000,'+');
+},800);
+
+// ═══════════════════════════════════════
+// ASSESSMENT
+// ═══════════════════════════════════════
+const answers = {1:null,2:null,3:null};
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Assessment options event delegation
+  document.querySelectorAll('.options').forEach(group => {
+    group.addEventListener('click', (event) => {
+      const target = event.target.closest('.option');
+      if (!target) return;
+
+      group.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+      target.classList.add('selected');
+      const q = parseInt(group.dataset.q);
+      answers[q] = parseInt(target.dataset.value); // Use data-value for score
+      checkSubmitBtn();
+    });
+  });
+
+  const submitBtn = document.getElementById('submit-btn');
+  const resetBtn = document.getElementById('reset-assessment-btn');
+
+  function checkSubmitBtn(){
+    submitBtn.disabled = !(answers[1]!==null && answers[2]!==null && answers[3]!==null);
+  }
+
+  async function submitAssessmentHandler(){
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="dots"><span></span><span></span><span></span></span> AI 分析中...';
+
+    const score = (answers[1]||0) + (answers[2]||0) + (answers[3]||0);
+
+  // Determine level from score
+  let level, levelDesc, steps;
+  if(score <= 2){
+    level = "🌱 SDGs 初探者";
+    levelDesc = "你正處於認識 SDGs 的起點，這是最珍貴的階段。我們將從最基本的概念開始，用視覺化和故事帶你進入全球議題的世界。";
+    steps = [
+      {icon:"📖", text:"先了解 SDGs 17 個目標的基本定義"},
+      {icon:"🗺️", text:"用難民地圖感受全球人道危機的規模"},
+      {icon:"🌳", text:"探索語言消失小樹，理解文化多樣性的脆弱"},
+      {icon:"🎮", text:"玩「教育挑戰」小遊戲，鞏固基本知識"},
+    ];
+  } else if(score <= 5){
+    level = "🔍 SDGs 探索者";
+    levelDesc = "你已有一定基礎，對全球議題有所關注。現在是深化理解的好時機——讓我們從數據和新聞中，看見 SDGs 與真實世界的連結。";
+    steps = [
+      {icon:"📰", text:"點擊你感興趣的 SDG，閱讀最新相關新聞"},
+      {icon:"🗺️", text:"深入探索難民地圖，了解各地區的具體情況"},
+      {icon:"🎮", text:"玩「氣候緊急」小遊戲，檢驗你的氣候知識"},
+      {icon:"🌳", text:"探索語言小樹，思考文化保存的重要性"},
+    ];
+  } else {
+    level = "🚀 SDGs 行動者";
+    levelDesc = "你對 SDGs 有深入理解，也已在生活中有所實踐。現在是連結更多人、擴大影響力的時刻——探索數據，尋找下一個行動機會。";
+    steps = [
+      {icon:"🎮", text:"挑戰「和平正義」小遊戲，測試進階知識"},
+      {icon:"🗺️", text:"分析難民地圖數據，思考政策層面的解方"},
+      {icon:"📰", text:"閱讀所有 SDG 的最新新聞，尋找行動切入點"},
+      {icon:"🌳", text:"探索語言消失數據，思考如何倡議文化保存"},
+    ];
+  }
+
+  // Simulate AI call (with real API key this would call Claude)
+  await new Promise(r=>setTimeout(r,1800));
+
+    document.getElementById('quiz-form').style.display='none';
+    const result = document.getElementById('path-result');
+    result.style.display = 'block';
+    document.getElementById('path-level-text').textContent = level;
+    document.getElementById('path-desc-text').textContent = levelDesc;
+
+    const stepsList = document.getElementById('path-steps-list');
+    stepsList.innerHTML = steps.map((s,i)=>`
+      <div class="path-step">
+        <div class="step-num">${i+1}</div>
+        <span>${s.icon} ${s.text}</span>
+      </div>
+    `).join('');
+  }
+
+  function resetAssessmentHandler(){
+    answers[1]=null; answers[2]=null; answers[3]=null;
+    document.getElementById('quiz-form').style.display='block';
+    document.getElementById('path-result').style.display='none';
+    submitBtn.disabled=true;
+    submitBtn.innerHTML='讓 AI 分析我的學習路徑';
+    document.querySelectorAll('.option').forEach(o=>o.classList.remove('selected'));
+  }
+
+  submitBtn.addEventListener('click', submitAssessmentHandler);
+  resetBtn.addEventListener('click', resetAssessmentHandler);
+}); // End DOMContentLoaded for Assessment
+
+// ── Helpers ──
+function ensureHttps(url) {
+  if (!url) return url;
+  return url.replace(/^http:/, 'https:');
+}
+
+function showNewsLoading() {
+  document.getElementById('news-wall-grid').innerHTML = `
+    <div style="grid-column:1/-1;display:flex;align-items:center;gap:12px;color:var(--text2);font-size:0.9rem;padding:40px 0;">
+      <div class="dots"><span></span><span></span><span></span></div>
+      載入即時新聞 / Loading live news…
+    </div>`;
+}
+
+function topicKeywords(titleLow) {
+  const map = {
+    climate: ['climate','environment','carbon','emission','forest','氣候','環境','碳排','森林'],
+    peace:   ['peace','conflict','war','security','humanitarian','和平','衝突','戰爭','安全','人道'],
+    health:  ['health','disease','vaccine','medical','健康','疾病','疫苗','醫療'],
+    poverty: ['poverty','poor','economic','貧窮','貧困','經濟'],
+    food:    ['food','hunger','農業','饑餓','糧食'],
+    women:   ['women','gender','girl','女性','性別','平等'],
+    ocean:   ['ocean','marine','sea','海洋','海洋'],
+  };
+  for (const [tid,kws] of Object.entries(map)) {
+    if (kws.some(k=>titleLow.includes(k))) return tid;
+  }
+  return 'all';
+}
+
+function parseItems(dataItems, lang, topicObj) {
+  return (dataItems||[]).slice(0,6).map(item => ({
+    title: item.title,
+    link: ensureHttps(item.link),
+    lang,
+    date: item.pubDate ? new Date(item.pubDate).toLocaleDateString('zh-TW') : '',
+    desc: item.description
+      ? item.description.replace(/<[^>]+>/g,'').trim().slice(0,110)+'…'
+      : '',
+    topic: topicObj || NEWS_TOPICS.find(t=>t.id===topicKeywords((item.title||'').toLowerCase())) || NEWS_TOPICS[0],
+    live: true,
+  }));
+}
+
+async function fetchFeed(feedUrl, count=6) {
+  try {
+    const url = `${RSS2JSON}${encodeURIComponent(feedUrl)}&count=${count}`;
+    const res = await fetch(url);
+
+    if (!res.ok) {
+      console.error(`Failed to fetch RSS feed from ${feedUrl}. Status: ${res.status} ${res.statusText}`);
+      return null; // Indicate failure
+    }
+
+    const data = await res.json();
+    if (data.status==='ok' && data.items?.length) return data.items;
+    console.warn(`RSS2JSON API returned status: ${data.status} for feed: ${feedUrl}`);
+    return null;
+  } catch (error) {
+    console.error(`Error fetching or parsing RSS feed from ${feedUrl}:`, error);
+    return null;
+  }
+}
+
+const grid = document.getElementById('sdgs-grid');
+  if (grid) SDG_DATA.forEach(sdg => {
+  const card = document.createElement('div');
+  // Add data attributes for easier event delegation if needed, or pass sdg object directly
+  card.dataset.sdgNum = sdg.num;
+  card.dataset.sdgColor = sdg.color;
+  card.className='sdg-card';
+  card.style.background=sdg.color;
+  card.style.color='#fff';
+  card.innerHTML=`<div class="sdg-num">${sdg.num}</div><div class="sdg-name">${sdg.name}</div>`;
+    grid.appendChild(card);
+  });
+
+// NEWS API CONFIG for SDG Modal
+const SDG_TOPIC_MAP = {
+  1:"poverty",2:"food",3:"health",4:null,5:"women",
+  6:"water",7:null,8:null,9:null,10:null,
+  11:null,12:null,13:"climate-change",14:"oceans-and-seas",
+  15:null,16:"peace-and-security",17:null
+};
+const newsCache = {};
+async function fetchNewsForSDG(sdg) {
+  if (newsCache[sdg.num]) return newsCache[sdg.num];
+
+  const topic = SDG_TOPIC_MAP[sdg.num];
+  const base = topic
+    ? `https://news.un.org/feed/subscribe/{lang}/news/topic/${topic}/feed/rss.xml`
+    : `https://news.un.org/feed/subscribe/{lang}/news/feed/rss.xml`;
+
+  const enUrl = base.replace('{lang}','en');
+  const zhUrl = base.replace('{lang}','zh');
+
+  try {
+    const [enRes, zhRes] = await Promise.allSettled([
+      fetch(`${RSS2JSON}${encodeURIComponent(enUrl)}&count=3`).then(r=>r.ok ? r.json() : Promise.reject()),
+      fetch(`${RSS2JSON}${encodeURIComponent(zhUrl)}&count=3`).then(r=>r.ok ? r.json() : Promise.reject()),
+    ]);
+
+    const enItems = enRes.status==='fulfilled' && enRes.value?.status==='ok'
+      ? enRes.value.items.slice(0,3).map(i=>({
+          title:i.title, link:ensureHttps(i.link), lang:'en',
+          date:i.pubDate?new Date(i.pubDate).toLocaleDateString('zh-TW'):'',
+          desc:i.description?i.description.replace(/<[^>]+>/g,'').trim().slice(0,90)+'…':'',
+        })) : [];
+
+    const zhItems = zhRes.status==='fulfilled' && zhRes.value?.status==='ok'
+      ? zhRes.value.items.slice(0,3).map(i=>({
+          title:i.title, link:ensureHttps(i.link), lang:'zh',
+          date:i.pubDate?new Date(i.pubDate).toLocaleDateString('zh-TW'):'',
+          desc:i.description?i.description.replace(/<[^>]+>/g,'').trim().slice(0,90)+'…':'',
+        })) : [];
+
+    const combined = [];
+    const max = Math.max(zhItems.length, enItems.length);
+    for(let i=0;i<max;i++){
+      if(zhItems[i]) combined.push(zhItems[i]);
+      if(enItems[i]) combined.push(enItems[i]);
+    }
+
+    if (combined.length > 0) {
+      newsCache[sdg.num] = { live:true, items:combined };
+      return newsCache[sdg.num];
+    }
+  } catch(e) {}
+
+  // Fallback
+  newsCache[sdg.num] = { 
+    live:false, 
+    items:sdg.news.map(n=>{
+      if (typeof n === 'object') return { lang:'zh', date:'', desc:'', ...n };
+      return { 
+        title:n, 
+        link:`https://www.google.com/search?q=${encodeURIComponent(n)}`, 
+        lang:'zh', date:'', desc:'' 
+      };
+    }) 
+  };
+  return newsCache[sdg.num];
+}
+
+function renderNewsItems(newsData, color) {
+  if (!newsData?.items?.length) {
+    return `<div style="color:var(--text3);font-size:0.85rem;padding:12px 0;">暫無新聞資料 / No news available</div>`;
+  }
+  const liveTag = newsData.live
+    ? `<span style="background:rgba(79,209,197,0.15);color:#4fd1c5;border:1px solid rgba(79,209,197,0.3);border-radius:100px;font-size:0.7rem;padding:2px 10px;margin-left:8px;">● 即時 Live</span>`
+    : `<span style="background:rgba(148,163,184,0.1);color:var(--text3);border:1px solid var(--border);border-radius:100px;font-size:0.7rem;padding:2px 10px;margin-left:8px;">精選 Curated</span>`;
+
+  const badge = `<div style="margin-bottom:12px;font-size:0.75rem;color:var(--text2);">新聞來源 / Source${liveTag}</div>`;
+
+  const cards = newsData.items.map(item => {
+    const langTag = item.lang==='zh'
+      ? `<span class="lang-tag-zh">中文</span>`
+      : `<span class="lang-tag-en">EN</span>`;
+    const inner = item.link
+      ? `<a href="${item.link}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;">
+           <div style="display:flex;align-items:center;margin-bottom:6px;">${langTag}<span style="font-weight:600;font-size:0.88rem;line-height:1.4;color:var(--text);">${item.title}</span></div>
+           ${item.desc?`<div style="font-size:0.78rem;color:var(--text2);line-height:1.5;margin-bottom:6px;">${item.desc}</div>`:''}
+           <div style="font-size:0.72rem;color:var(--text3);">${item.date}</div>
+         </a>`
+      : `<div style="display:flex;align-items:center;gap:6px;">${langTag}<div style="font-weight:500;font-size:0.88rem;line-height:1.5;color:var(--text);">${item.title}</div></div>`;
+    return `<div class="news-item" style="border-color:${color};cursor:${item.link?'pointer':'default'};transition:background 0.2s;" onmouseover="this.style.background='rgba(99,179,237,0.05)'" onmouseout="this.style.background=''">${inner}</div>`;
+  }).join('');
+
+  return badge + cards;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('sdgs-grid').addEventListener('click', async (event) => {
+    const targetCard = event.target.closest('.sdg-card');
+    if (!targetCard) return;
+
+    const sdgNum = parseInt(targetCard.dataset.sdgNum);
+    const sdg = SDG_DATA.find(s => s.num === sdgNum);
+
+    document.getElementById('modal-num').textContent = `SDG ${sdg.num}`;
+    document.getElementById('modal-num').style.color = sdg.color;
+    document.getElementById('modal-name').textContent = sdg.name;
+    document.getElementById('modal-desc').textContent = sdg.desc;
+
+  // Show loading state
+    document.getElementById('modal-news-content').innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;padding:16px 0;color:var(--text2);font-size:0.875rem;">
+        <div class="dots"><span></span><span></span><span></span></div>
+        正在載入即時新聞…
+      </div>`;
+
+  document.getElementById('sdg-modal-overlay').classList.add('active');
+  document.body.style.overflow='hidden';
+
+  // Fetch live news
+  const newsData = await fetchNewsForSDG(sdg);
+  document.getElementById('modal-news-content').innerHTML = renderNewsItems(newsData, sdg.color);
+  });
+
+  const sdgModalOverlay = document.getElementById('sdg-modal-overlay');
+  const sdgModalCloseBtn = document.getElementById('sdg-modal-close-btn');
+
+  sdgModalOverlay.addEventListener('click', (e) => {
+    if (e.target === sdgModalOverlay) closeSdgModalBtn();
+  });
+  sdgModalCloseBtn.addEventListener('click', closeSdgModalBtn);
+}); // End DOMContentLoaded for SDG Modal
+
+function closeSdgModalBtn(){ // Kept as a function for internal use
+  document.getElementById('sdg-modal-overlay').classList.remove('active');
+  document.body.style.overflow='';
+}
+
+// ═══════════════════════════════════════
+// REFUGEE MAP (Leaflet)
+// ═══════════════════════════════════════
+const mapEl = document.getElementById('refugee-map');
+const map = L.map(mapEl,{zoomControl:true,scrollWheelZoom:false}).setView([20,20],2);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+  attribution:'©OpenStreetMap ©CartoDB',maxZoom:18
+}).addTo(map);
+
+REFUGEE_DATA.forEach(r=>{
+  const size = r.color==='#E5243B'?30:r.color==='#FCC30B'?20:14;
+  const marker = L.circleMarker([r.lat,r.lng],{
+    radius:size/2,fillColor:r.color,color:'rgba(255,255,255,0.3)',
+    weight:1,fillOpacity:0.8
+  }).addTo(map);
+  marker.bindPopup(`
+    <div style="font-family:'Noto Sans TC',sans-serif;min-width:200px">
+      <div style="font-weight:700;font-size:1rem;margin-bottom:4px">${r.name}</div>
+      <div style="color:#E5243B;font-weight:600;margin-bottom:8px">流離失所：${r.count}人</div>
+      <div style="font-size:0.85rem;line-height:1.5;color:#444">${r.desc}</div>
+    </div>
+  `);
+});
+
+// ═══════════════════════════════════════
+// LANGUAGE TREE (p5.js)
+// ═══════════════════════════════════════
+const treeSketch = (p) => {
+  let leaves = [];
+  let fallingLeaves = [];
+  let treeDrawn = false;
+
+  function drawBranch(x1,y1,angle,len,depth){
+    if(depth===0)return;
+    const x2=x1+p.cos(angle)*len;
+    const y2=y1+p.sin(angle)*len;
+    const w=p.map(depth,0,8,0.5,6);
+    const g=p.map(depth,0,8,80,40);
+    p.stroke(g,p.map(depth,0,8,40,80),20,220);
+    p.strokeWeight(w);
+    p.line(x1,y1,x2,y2);
+    if(depth<=2){
+      const leafCount=3;
+      for(let i=0;i<leafCount;i++){
+        const lx=p.lerp(x1,x2,p.random(0.3,1));
+        const ly=p.lerp(y1,y2,p.random(0.3,1));
+        leaves.push({x:lx,y:ly,size:p.random(4,10),
+          hue:p.random([40,80,120,160]),alive:Math.random()>0.35,
+          fallSpeed:p.random(0.5,1.5),fallAngle:p.random(-0.05,0.05),
+          vy:0,vx:p.random(-0.3,0.3)
+        });
+      }
+    }
+    const spread=p.random(0.3,0.5);
+    const lenRatio=p.random(0.6,0.75);
+    drawBranch(x2,y2,angle-spread,len*lenRatio,depth-1);
+    drawBranch(x2,y2,angle+spread,len*lenRatio,depth-1);
+    if(depth>3)drawBranch(x2,y2,angle+p.random(-0.1,0.1),len*lenRatio*0.8,depth-2);
+  }
+
+  p.setup = () => {
+    const container = document.getElementById('tree-canvas-container');
+    const w = Math.min(container.offsetWidth, 1060);
+    p.createCanvas(w, 500).parent('tree-canvas-container');
+    document.querySelector('#tree-canvas-container canvas').style.width='100%';
+    p.angleMode(p.RADIANS);
+    // Draw tree once
+    p.background(10,22,40);
+    drawBranch(p.width/2, p.height, -p.HALF_PI, 90, 8);
+    treeDrawn = true;
+
+    // Separate dead leaves for falling animation
+    fallingLeaves = leaves.filter(l=>!l.alive).map(l=>({...l}));
+  };
+
+  p.draw = () => {
+    if(!treeDrawn) return;
+    // Redraw background + tree + static leaves
+    p.background(10,22,40);
+    p.angleMode(p.RADIANS);
+    drawBranch(p.width/2, p.height, -p.HALF_PI, 90, 8);
+
+    // Draw living leaves
+    leaves.filter(l=>l.alive).forEach(l=>{
+      p.noStroke();
+      if(l.hue===40) p.fill(180,220,80,200);
+      else if(l.hue===80) p.fill(80,200,80,200);
+      else if(l.hue===120) p.fill(60,160,100,200);
+      else p.fill(100,200,150,200);
+      p.ellipse(l.x,l.y,l.size,l.size*1.4);
+    });
+
+    // Animate falling leaves
+    fallingLeaves.forEach(l=>{
+      l.vy += 0.05;
+      l.y += l.vy * l.fallSpeed;
+      l.x += l.vx + p.sin(p.frameCount*0.02)*0.5;
+      if(l.y > p.height+20){
+        l.y = p.random(-50,-10);
+        l.x = p.random(p.width*0.2, p.width*0.8);
+        l.vy = 0;
+      }
+      p.noStroke();
+      p.fill(200,120,40,160);
+      p.ellipse(l.x,l.y,l.size*0.8,l.size);
+    });
+
+    // Hovering language name near random falling leaf
+    if(fallingLeaves.length>0 && p.frameCount%120===0){
+      const fl=fallingLeaves[Math.floor(p.random(fallingLeaves.length))];
+      const lang=LANGUAGES_DATA[Math.floor(p.random(LANGUAGES_DATA.length))];
+      p.fill(255,180,80,180);
+      p.noStroke();
+      p.textSize(11);
+      p.textFont('Noto Sans TC');
+      p.text(lang,fl.x+8,fl.y);
+    }
+  };
+};
+new p5(treeSketch);
+
+// ═══════════════════════════════════════
+// GAMES
+// ═══════════════════════════════════════
+const gamesGrid = document.getElementById('games-grid');
+GAME_DATA.forEach((game,gi) => {
+  const card = document.createElement('div');
+  card.className='game-card';
+  card.innerHTML=`
+    <div class="game-sdg-badge" style="background:${game.color}">SDG ${game.sdg}</div>
+    <div class="game-title">${game.title}</div>
+    <div class="game-desc">${game.desc}</div>
+    <button class="game-btn" data-game-index="${gi}">開始遊戲 →</button>
+  `;
+  gamesGrid.appendChild(card);
+});
+
+let currentGame=null, currentQ=0, score=0;
+
+// 初始化遊戲點擊監聽
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('games-grid').addEventListener('click', (event) => {
+    const btn = event.target.closest('.game-btn');
+    if (!btn) return;
+    const gameIndex = parseInt(btn.dataset.gameIndex);
+    currentGame = GAME_DATA[gameIndex];
+    currentQ = 0; score = 0;
+    document.getElementById('game-modal-overlay').classList.add('active');
+    document.body.style.overflow='hidden';
+    renderQuestion();
+  });
+});
+
+function renderQuestion(){
+  const q = currentGame.questions[currentQ];
+  document.getElementById('game-score-display').textContent=
+    `${currentGame.sdgName} ｜ 題目 ${currentQ+1} / ${currentGame.questions.length} ｜ 得分：${score}`;
+  document.getElementById('game-question-text').textContent=q.q;
+  const container = document.getElementById('game-options-container');
+  container.innerHTML=q.options.map((opt,i)=>
+    `<button class="game-option" data-option-index="${i}">${opt}</button>`
+  ).join('');
+  document.getElementById('game-feedback').className='game-feedback';
+  document.getElementById('game-feedback').textContent='';
+  document.getElementById('game-next-btn').className='game-next';
+}
+
+// 遊戲內互動邏輯
+document.addEventListener('DOMContentLoaded', () => {
+  const gameOptionsContainer = document.getElementById('game-options-container');
+  const gameNextBtn = document.getElementById('game-next-btn');
+
+  gameOptionsContainer.addEventListener('click', (event) => {
+    const targetOption = event.target.closest('.game-option');
+    if (!targetOption || targetOption.disabled) return;
+
+    const q = currentGame.questions[currentQ];
+    const opts = gameOptionsContainer.querySelectorAll('.game-option');
+    opts.forEach(o => o.disabled = true);
+
+    const selectedIdx = parseInt(targetOption.dataset.optionIndex);
+    targetOption.classList.add(selectedIdx === q.correct ? 'correct' : 'wrong');
+    if (selectedIdx === q.correct) score++;
+
+    const fb = document.getElementById('game-feedback');
+    fb.textContent = (selectedIdx === q.correct ? '✅ 正確！' : '❌ 答錯了。') + ' ' + q.explain;
+    fb.className = 'game-feedback show';
+    gameNextBtn.className = 'game-next show';
+    gameNextBtn.textContent = currentQ < currentGame.questions.length - 1 ? '下一題 →' : '查看結果';
+  });
+
+  gameNextBtn.addEventListener('click', () => {
+    if (gameNextBtn.textContent === '關閉') {
+      closeGameModal();
+      return;
+    }
+    currentQ++;
+    if (currentQ >= currentGame.questions.length) {
+      document.getElementById('game-question-text').textContent = `遊戲結束！得分：${score}/${currentGame.questions.length}`;
+      gameNextBtn.textContent = '關閉';
+    } else {
+      renderQuestion();
+    }
+  });
+}); // End DOMContentLoaded for Games
+
+function closeGameModal(){ // Kept as a function for internal use
+  document.getElementById('game-modal-overlay').classList.remove('active');
+  document.body.style.overflow='';
+  // Reset next button listener to default for next game
+  const gameNextBtn = document.getElementById('game-next-btn');
+  gameNextBtn.removeEventListener('click', closeGameModal);
+  // The event listener for nextQuestion is re-attached when renderQuestion is called
+}
+
+// ═══════════════════════════════════════
+// SCROLL ANIMATIONS
+// ═══════════════════════════════════════
+const observer = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting) e.target.classList.add('visible');
+    // Optional: If you want elements to only animate once, uncomment the line below
+    // else e.target.classList.remove('visible');
+  });
+},{threshold:0.1});
+document.querySelectorAll('.fade-in').forEach(el=>observer.observe(el));
+
+// ═══════════════════════════════════════
+// NAV TOGGLE (for mobile)
+// ═══════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  const navToggle = document.querySelector('.nav-toggle');
+  const navLinks = document.querySelector('.nav-links');
+  if (navToggle && navLinks) {
+    navToggle.addEventListener('click', () => {
+      navLinks.classList.toggle('active');
+    });
+    navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', () => navLinks.classList.remove('active')));
+  }
+});
+</script>
+</body>
+</html>
